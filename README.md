@@ -2,8 +2,8 @@
 
 A small, reproducible PyTorch study with two parts:
 
-1. **Project 1** — split every image into two views, build three fusion models, and measure how accuracy falls when one view goes missing at test time.
-2. **Project 2** — retrain the same three models with **modality dropout** (one view hidden 30% of the time during training) and compare at 50% missing.
+1. **Project 1**: split every image into two views, build three fusion models, and measure how accuracy falls when one view goes missing at test time.
+2. **Project 2**: retrain the same three models with **modality dropout** (one view hidden 30% of the time during training) and compare at 50% missing.
 
 Everything runs on a CPU in minutes per model. No pretrained weights, no GPUs, no external data beyond Fashion-MNIST.
 
@@ -15,7 +15,7 @@ Multimodal models usually assume every input is present. In practice a sensor fa
 
 Before designing a fix, I wanted a clean measurement:
 
-> If every image is made of two views, and one view is silently missing, how much accuracy do three common fusion strategies lose — and does training with missing views help?
+> If every image is made of two views, and one view is silently missing, how much accuracy do three common fusion strategies lose? And does training with missing views help?
 
 Fashion-MNIST gives me 28×28 greyscale clothing images and their labels, so I can create "views" and "missing views" without downloading anything.
 
@@ -46,7 +46,7 @@ Code: [`models.py`](models.py).
 
 ## 4. How views go missing
 
-- **Training:** both views always present (Project 1). This is the point — the model never practices with a missing view, so test-time missingness is genuinely unseen.
+- **Training:** both views always present (Project 1). This is the point: the model never practices with a missing view, so test-time missingness is genuinely unseen.
 - **Testing:** for each test image, with probability `missing_rate`, one view is chosen at random (top or bottom, 50/50) and every pixel in it is set to **zero**. Rates tested: 0, 25, 50, 75, 100%.
 
 Zero is a value the model can actually receive, and it means "black", not "flag this as missing". The model is never told which view is missing. That is the realistic and the hard version.
@@ -67,7 +67,7 @@ The test-time random generator is seeded with the run's seed, so **all three mod
 
 Every number below is the **mean of 3 seeds**, with the standard deviation across seeds. Reported in percent.
 
-## 6. Project 1 — no dropout in training
+## 6. Project 1: no dropout in training
 
 ![Accuracy vs missing rate](accuracy_vs_missing.png)
 
@@ -83,14 +83,14 @@ Exact values: [`results.json`](results.json). Reproduce with `python run_experim
 
 What I see:
 
-- All three models are close when both views are present (85.1 – 86.4%). The extra depth of the intermediate model buys about **1.4 points**.
+- All three models are close when both views are present (85.1 to 86.4%). The extra depth of the intermediate model buys about **1.4 points**.
 - The gap grows as views disappear. At 100% missing, intermediate beats early by **18.8 points**.
 - The seeds agree closely (std mostly under 1 point), so these gaps are not seed luck.
 - Early fusion degrades fastest. It is the only model forced to learn one classifier over a 784-number input that sometimes has half its input zeroed, with no structure telling it which half.
 
-## 7. Project 2 — modality dropout during training
+## 7. Project 2: modality dropout during training
 
-One change only: during training, each image loses one view with probability **30%** (top or bottom, 50/50, chosen at random every batch). Everything else is identical — same models, seeds, epochs, learning rate, test corruption.
+One change only: during training, each image loses one view with probability **30%** (top or bottom, 50/50, chosen at random every batch). Everything else is identical: same models, seeds, epochs, learning rate, test corruption.
 
 This is the same idea as standard dropout, applied to whole views instead of individual units: make the model work without any single input, so it cannot become over-reliant on one.
 
@@ -114,7 +114,7 @@ What I see:
 - The gain is largest for the weakest model and smallest for the strongest. After dropout, all three land within **0.4 points** of each other at every rate. Dropout removes the advantage of the fancier fusion design under missingness, at least at this scale.
 - The curves become almost flat from 25% to 100% missing. Once the model has learned to work from one view, losing the other view in more images costs it very little.
 - The cost when nothing is missing is small but real: **−0.2 to −1.2 points** at 0%. Nothing is free.
-- Dropout at 30% does not mean the model sees one view only 30% of the time — it means 30% of *images* lose one view, so each view is absent in about 15% of images. A higher rate would likely trade more clean accuracy for more robustness; I did not tune it.
+- Dropout at 30% does not mean the model sees one view only 30% of the time. It means 30% of *images* lose one view, so each view is absent in about 15% of images. A higher rate would likely trade more clean accuracy for more robustness; I did not tune it.
 
 ## 8. What this project does NOT show
 
