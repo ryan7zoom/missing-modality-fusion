@@ -1,0 +1,11 @@
+# The virtual environment. It holds my installed packages and it is
+# different on every machine, so it must never go into git.
+venv/
+
+# The downloaded Fashion-MNIST pictures. About 30 MB, and torchvision
+# downloads them again automatically, so they do not belong in git.
+data/
+
+# Python's cache of compiled files. It is created automatically.
+__pycache__/
+*.pyc
